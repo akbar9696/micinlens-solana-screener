@@ -375,7 +375,7 @@ function renderStats() {
     statCard('Market cap / FDV', fmtUsd(Number(t.market_cap_usd || t.fdv_usd)), `FDV ${fmtUsd(Number(t.fdv_usd))}`),
     statCard('Pool liquidity', fmtUsd(p ? Number(p.reserve_in_usd) : null), pool ? `DEX: ${esc(pool.relationships?.dex?.data?.id || '—')}` : ''),
     statCard('24h volume', fmtUsd(p ? Number(p.volume_usd?.h24) : null), p ? `${fmtNum(p.transactions?.h24?.buys || 0, 0)} buys / ${fmtNum(p.transactions?.h24?.sells || 0, 0)} sells` : ''),
-    statCard('24h change', `<span class="${chgCls}">${fmtPct(chg24)}</span>`, p ? `1j: ${fmtPct(Number(p.price_change_percentage?.h1))} · 6j: ${fmtPct(Number(p.price_change_percentage?.h6))}` : ''),
+    statCard('24h change', `<span class="${chgCls}">${fmtPct(chg24)}</span>`, p ? `1h: ${fmtPct(Number(p.price_change_percentage?.h1))} · 6h: ${fmtPct(Number(p.price_change_percentage?.h6))}` : ''),
     statCard('Holders', current.rugcheck?.totalHolderss != null ? fmtNum(current.rugcheck.totalHolderss, 0) : '—', 'RugCheck · onchain Solana'),
   ].join('');
 }
