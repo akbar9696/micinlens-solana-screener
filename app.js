@@ -135,10 +135,10 @@ function buildLayers(d, manual) {
   const mc = t ? Number(t.attributes.market_cap_usd || t.attributes.fdv_usd) : null;
   const chg = p ? p.attributes.price_change_percentage : {};
   const tx = p ? p.attributes.transactions?.h24 : null;
-  const topHolderss = rc?.topHolderss || [];
-  const top10 = topHolderss.slice(0, 10).reduce((s, h) => s + (Number(h.pct) || 0), 0);
-  const top1 = topHolderss.length ? Number(topHolderss[0].pct) || 0 : null;
-  const holders = rc?.totalHolderss ?? null;
+  const topHolders = rc?.topHolders || [];
+  const top10 = topHolders.slice(0, 10).reduce((s, h) => s + (Number(h.pct) || 0), 0);
+  const top1 = topHolders.length ? Number(topHolders[0].pct) || 0 : null;
+  const holders = rc?.totalHolders ?? null;
   const creatorBal = rc?.creatorBalance ?? null;
   const supply = rc?.token?.supply ? Number(rc.token.supply) / Math.pow(10, rc.token.decimals || 0) : null;
   const lp = rc?.markets?.[0]?.mintLPAccount;
@@ -189,20 +189,20 @@ function buildLayers(d, manual) {
   ]});
 
   layers.push({ ...LAYERS[2], checks: [
-    check(topHolderss.length && top10 < 25 ? 'pass' : 'fail',
+    check(topHolders.length && top10 < 25 ? 'pass' : 'fail',
       'Top 10 holders < 25%',
-      topHolderss.length ? `Top 10 hold ${fmtPct(top10)} of supply` : 'Holders data unavailable',
-      'RugCheck (onchain Solana)', topHolderss.length && top10 < 25 ? 7 : 0, 7),
+      topHolders.length ? `Top 10 hold ${fmtPct(top10)} of supply` : 'Holders data unavailable',
+      'RugCheck (onchain Solana)', topHolders.length && top10 < 25 ? 7 : 0, 7),
     check(top1 != null && top1 < 10 ? 'pass' : 'fail',
       'Largest holder < 10% (proxy for bundler/insider)',
-      top1 != null ? `Largest holder: ${fmtPct(top1)}${topHolderss[0]?.insider ? ' (flagged insider)' : ''}` : 'Data unavailable',
+      top1 != null ? `Largest holder: ${fmtPct(top1)}${topHolders[0]?.insider ? ' (flagged insider)' : ''}` : 'Data unavailable',
       'RugCheck (onchain Solana)', top1 != null && top1 < 10 ? 6 : 0, 6),
     check(creatorBal === 0 || (supply && creatorBal / supply < 0.01) ? 'pass' : 'fail',
       'Dev holds little / already sold',
       creatorBal == null ? 'Creator data unavailable' : creatorBal === 0 ? 'Creator balance 0 — already sold' : `Creator holds ${fmtNum(creatorBal, 0)} tokens`,
       'RugCheck', creatorBal === 0 || (supply && creatorBal / supply < 0.01) ? 4 : 0, 4),
     check(holders != null && holders >= 500 ? 'pass' : 'fail',
-      'Holderss ≥ 500',
+      'Holders ≥ 500',
       holders != null ? `${fmtNum(holders, 0)} holders` : 'Data unavailable',
       'RugCheck', holders != null && holders >= 500 ? 3 : 0, 3),
   ]});
@@ -376,7 +376,7 @@ function renderStats() {
     statCard('Pool liquidity', fmtUsd(p ? Number(p.reserve_in_usd) : null), pool ? `DEX: ${esc(pool.relationships?.dex?.data?.id || '—')}` : ''),
     statCard('24h volume', fmtUsd(p ? Number(p.volume_usd?.h24) : null), p ? `${fmtNum(p.transactions?.h24?.buys || 0, 0)} buys / ${fmtNum(p.transactions?.h24?.sells || 0, 0)} sells` : ''),
     statCard('24h change', `<span class="${chgCls}">${fmtPct(chg24)}</span>`, p ? `1h: ${fmtPct(Number(p.price_change_percentage?.h1))} · 6h: ${fmtPct(Number(p.price_change_percentage?.h6))}` : ''),
-    statCard('Holders', current.rugcheck?.totalHolderss != null ? fmtNum(current.rugcheck.totalHolderss, 0) : '—', 'RugCheck · onchain Solana'),
+    statCard('Holders', current.rugcheck?.totalHolders != null ? fmtNum(current.rugcheck.totalHolders, 0) : '—', 'RugCheck · onchain Solana'),
   ].join('');
 }
 
