@@ -407,7 +407,7 @@ function renderLayers() {
     + (current.rpc
       ? `<p class="small muted">Solana RPC cross-check (${esc(settings.rpcUrl || '')}): ${current.rpc.ok
         ? `mintAuthority=${current.rpc.mintAuthority === null ? 'revoked' : 'STILL SET'}, freezeAuthority=${current.rpc.freezeAuthority === null ? 'revoked' : 'STILL SET'} — ${current.rpc.mintAuthority === null && current.rpc.freezeAuthority === null ? 'matches RugCheck ✅' : 'DIFFERS from RugCheck — treat as dangerous ⚠️'}`
-        : esc(current.rpc.note || 'RPC tidak menjawab') + ' — Layer 1 uses RugCheck.'}</p>`
+        : esc(current.rpc.note || 'RPC not responding') + ' — Layer 1 uses RugCheck.'}</p>`
       : '');
   wrap.querySelectorAll('input[type=checkbox][data-manual]').forEach((cb) => {
     cb.addEventListener('change', () => {
@@ -509,7 +509,7 @@ function decisionLogObject() {
     verdict: current.verdict.label,
     verdict_note: current.verdict.note,
     gate_failed: current.gateFail,
-    data_sources: { market: providerLabel(), safety: 'RugCheck API', rpc_crosscheck: current.rpc?.ok ? 'Solana RPC' : 'Solana RPC (tidak menjawab)' },
+    data_sources: { market: providerLabel(), safety: 'RugCheck API', rpc_crosscheck: current.rpc?.ok ? 'Solana RPC' : 'Solana RPC (not responding)' },
     layers: current.layers.map((l) => ({
       layer: l.title, earned: l.earned, max: l.max,
       checks: l.checks.map((c) => ({ check: c.label, status: c.status, value: c.value, source: c.source, points: `${c.points}/${c.maxPoints}` })),
@@ -542,7 +542,7 @@ function renderHistory() {
   $('historyList').innerHTML = h.length ? h.map((x) => `
     <li><button type="button" data-ca="${esc(x.mint)}">${esc(x.name || '')} ($${esc(x.symbol || '')})</button>
     <span class="t-meta">${esc(x.verdict)} · ${x.score}% · ${timeAgo(x.at)}</span></li>`).join('')
-    : '<li class="muted">Belum ada analisa.</li>';
+    : '<li class="muted">No analyses yet.</li>';
   $('historyList').querySelectorAll('button[data-ca]').forEach((b) =>
     b.addEventListener('click', () => { $('caInput').value = b.dataset.ca; analyse(b.dataset.ca); }));
 }
