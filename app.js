@@ -21,8 +21,8 @@ let settings = loadSettings();
 function hasKey() { return Boolean(settings.apiKey && settings.apiKey.trim()); }
 function providerLabel() {
   return hasKey()
-    ? `Sumber data: CoinGecko API (${settings.apiPlan === 'pro' ? 'Pro/Analyst' : 'Demo'} key)`
-    : 'Sumber data: GeckoTerminal (publik)';
+    ? `Data source: CoinGecko API (${settings.apiPlan === 'pro' ? 'Pro/Analyst' : 'Demo'} key)`
+    : 'Data source: GeckoTerminal (public)';
 }
 function onchainBase() {
   if (!hasKey()) return 'https://api.geckoterminal.com/api/v2';
@@ -82,10 +82,10 @@ async function solanaMintInfo(mint) {
       { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, signal: ctrl.signal });
     const json = await res.json();
     const info = json?.result?.value?.data?.parsed?.info;
-    if (!info) return { ok: false, note: 'RPC tidak mengembalikan data mint' };
+    if (!info) return { ok: false, note: 'RPC returned no mint data' };
     return { ok: true, mintAuthority: info.mintAuthority ?? null, freezeAuthority: info.freezeAuthority ?? null };
   } catch (e) {
-    return { ok: false, note: `RPC tidak bisa dihubungi (${e.name === 'AbortError' ? 'timeout' : 'rate limit / jaringan'})` };
+    return { ok: false, note: `RPC unreachable (${e.name === 'AbortError' ? 'timeout' : 'rate limit / network'})` };
   } finally { clearTimeout(timer); }
 }
 
@@ -102,10 +102,10 @@ const fmtPrice = (p) => {
 };
 const timeAgo = (iso) => {
   const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
-  if (s < 60) return `${Math.floor(s)} dtk lalu`;
-  if (s < 3600) return `${Math.floor(s / 60)} mnt lalu`;
-  if (s < 86400) return `${Math.floor(s / 3600)} jam lalu`;
-  return `${Math.floor(s / 86400)} hari lalu`;
+  if (s < 60) return `${Math.floor(s)}s ago`;
+  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
+  return `${Math.floor(s / 86400)}d ago`;
 };
 const shortAddr = (a) => a ? `${a.slice(0, 4)}…${a.slice(-4)}` : '—';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -114,13 +114,13 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
  * Source of truth: ~/workspace/solana-micin/checklist-analisa-micin.md
  * Each layer is worth 20 points (5 layers = 100). Layer 1 is a hard gate:
  * any critical safety check failing forces verdict SKIP, whatever the score.
- * Verdict: >=80 LAYAK, 60-79 LOTRE, <60 SKIP (checklist rules). */
+ * Verdict: >=80 WORTH IT, 60-79 LOTTERY, <60 SKIP (checklist rules). */
 const LAYERS = [
-  { id: 1, title: 'Layer 1 — Safety (gate: gagal 1 = SKIP)', max: 20 },
+  { id: 1, title: 'Layer 1 — Safety (gate: 1 fail = SKIP)', max: 20 },
   { id: 2, title: 'Layer 2 — Market', max: 20 },
-  { id: 3, title: 'Layer 3 — Distribusi holder', max: 20 },
-  { id: 4, title: 'Layer 4 — Narasi & sosial', max: 20 },
-  { id: 5, title: 'Layer 5 — Timing & risiko', max: 20 },
+  { id: 3, title: 'Layer 3 — Holders distribution', max: 20 },
+  { id: 4, title: 'Layer 4 — Narrative & social', max: 20 },
+  { id: 5, title: 'Layer 5 — Timing & risk', max: 20 },
 ];
 
 function check(status, label, value, source, points, maxPoints, manual = false) {
@@ -135,10 +135,10 @@ function buildLayers(d, manual) {
   const mc = t ? Number(t.attributes.market_cap_usd || t.attributes.fdv_usd) : null;
   const chg = p ? p.attributes.price_change_percentage : {};
   const tx = p ? p.attributes.transactions?.h24 : null;
-  const topHolders = rc?.topHolders || [];
-  const top10 = topHolders.slice(0, 10).reduce((s, h) => s + (Number(h.pct) || 0), 0);
-  const top1 = topHolders.length ? Number(topHolders[0].pct) || 0 : null;
-  const holders = rc?.totalHolders ?? null;
+  const topHolderss = rc?.topHolderss || [];
+  const top10 = topHolderss.slice(0, 10).reduce((s, h) => s + (Number(h.pct) || 0), 0);
+  const top1 = topHolderss.length ? Number(topHolderss[0].pct) || 0 : null;
+  const holders = rc?.totalHolderss ?? null;
   const creatorBal = rc?.creatorBalance ?? null;
   const supply = rc?.token?.supply ? Number(rc.token.supply) / Math.pow(10, rc.token.decimals || 0) : null;
   const lp = rc?.markets?.[0]?.mintLPAccount;
@@ -154,56 +154,56 @@ function buildLayers(d, manual) {
 
   layers.push({ ...LAYERS[0], gate: true, checks: [
     check(rc?.token?.mintAuthority === null ? 'pass' : 'fail',
-      'Mint authority dicabut',
-      rc?.token?.mintAuthority == null ? 'Dicabut (null)' : `Masih ada: ${shortAddr(rc.token.mintAuthority)}`,
+      'Mint authority revoked',
+      rc?.token?.mintAuthority == null ? 'Revoked (null)' : `Still set: ${shortAddr(rc.token.mintAuthority)}`,
       'RugCheck', rc?.token?.mintAuthority === null ? 5 : 0, 5),
     check(rc?.token?.freezeAuthority === null ? 'pass' : 'fail',
-      'Freeze authority dicabut',
-      rc?.token?.freezeAuthority == null ? 'Dicabut (null)' : `Masih ada: ${shortAddr(rc.token.freezeAuthority)}`,
+      'Freeze authority revoked',
+      rc?.token?.freezeAuthority == null ? 'Revoked (null)' : `Still set: ${shortAddr(rc.token.freezeAuthority)}`,
       'RugCheck', rc?.token?.freezeAuthority === null ? 5 : 0, 5),
     check(lpBurned || lpLocked ? 'pass' : 'fail',
-      'LP di-burn / di-lock',
-      lpBurned ? 'LP supply 0 — burned' : lpLocked ? `Locked (${Object.keys(rc.lockers).length} locker)` : 'LP tidak burn/lock',
+      'LP burned / locked',
+      lpBurned ? 'LP supply 0 — burned' : lpLocked ? `Locked (${Object.keys(rc.lockers).length} locker)` : 'LP not burned/locked',
       'RugCheck', lpBurned || lpLocked ? 5 : 0, 5),
     check(!rc?.rugged && risks.length === 0 && (feePct == null || feePct === 0) ? 'pass' : 'fail',
-      'Bukan honeypot / pajak jual wajar',
-      feePct != null && feePct > 0 ? `Transfer fee: ${feePct}%` : risks.length ? `Risiko RugCheck: ${risks.map((r) => r.name || r.level).join(', ')}` : rc?.rugged ? 'Ditandai rugged' : 'Tidak ada risiko terdeteksi · transfer fee 0%',
+      'Not a honeypot / fair sell tax',
+      feePct != null && feePct > 0 ? `Transfer fee: ${feePct}%` : risks.length ? `RugCheck risks: ${risks.map((r) => r.name || r.level).join(', ')}` : rc?.rugged ? 'Flagged as rugged' : 'No risks detected · 0% transfer fee',
       'RugCheck', !rc?.rugged && risks.length === 0 && (feePct == null || feePct === 0) ? 5 : 0, 5),
   ]});
 
   layers.push({ ...LAYERS[1], checks: [
     check(liq != null && liq >= 20000 ? 'pass' : 'fail',
-      'Likuiditas ≥ $20.000', `Likuiditas pool: ${fmtUsd(liq)}`, 'CoinGecko onchain', liq >= 20000 ? 5 : 0, 5),
+      'Liquidity ≥ $20,000', `Pool liquidity: ${fmtUsd(liq)}`, 'CoinGecko onchain', liq >= 20000 ? 5 : 0, 5),
     check(mc && vol24 != null && vol24 / mc >= 0.2 ? 'pass' : 'fail',
-      'Volume 24j ≥ 20% market cap',
-      mc && vol24 != null ? `Vol 24j ${fmtUsd(vol24)} / MC ${fmtUsd(mc)} = ${fmtPct(vol24 / mc * 100)}` : 'Data tidak lengkap',
+      '24h volume ≥ 20% of market cap',
+      mc && vol24 != null ? `24h vol ${fmtUsd(vol24)} / MC ${fmtUsd(mc)} = ${fmtPct(vol24 / mc * 100)}` : 'Incomplete data',
       'CoinGecko onchain', mc && vol24 != null && vol24 / mc >= 0.2 ? 5 : 0, 5),
     check(tx && tx.buys > tx.sells ? 'pass' : 'fail',
-      'Buys > sells (24j)',
-      tx ? `${fmtNum(tx.buys, 0)} beli vs ${fmtNum(tx.sells, 0)} jual` : 'Data tidak lengkap',
+      'Buys > sells (24h)',
+      tx ? `${fmtNum(tx.buys, 0)} buys vs ${fmtNum(tx.sells, 0)} sells` : 'Incomplete data',
       'CoinGecko onchain', tx && tx.buys > tx.sells ? 5 : 0, 5),
     check(tx && (tx.buyers + tx.sellers) >= 100 ? 'pass' : 'fail',
-      'Aktivitas trader 24j ≥ 100 (proxy holder naik)',
-      tx ? `${fmtNum(tx.buyers + tx.sellers, 0)} trader unik 24j` : 'Data tidak lengkap',
+      '24h trader activity ≥ 100 (proxy for growing holders)',
+      tx ? `${fmtNum(tx.buyers + tx.sellers, 0)} unique traders in 24h` : 'Incomplete data',
       'CoinGecko onchain', tx && (tx.buyers + tx.sellers) >= 100 ? 5 : 0, 5),
   ]});
 
   layers.push({ ...LAYERS[2], checks: [
-    check(topHolders.length && top10 < 25 ? 'pass' : 'fail',
-      'Top 10 holder < 25%',
-      topHolders.length ? `Top 10 pegang ${fmtPct(top10)} dari supply` : 'Data holder tidak tersedia',
-      'RugCheck (onchain Solana)', topHolders.length && top10 < 25 ? 7 : 0, 7),
+    check(topHolderss.length && top10 < 25 ? 'pass' : 'fail',
+      'Top 10 holders < 25%',
+      topHolderss.length ? `Top 10 hold ${fmtPct(top10)} of supply` : 'Holders data unavailable',
+      'RugCheck (onchain Solana)', topHolderss.length && top10 < 25 ? 7 : 0, 7),
     check(top1 != null && top1 < 10 ? 'pass' : 'fail',
-      'Holder terbesar < 10% (proxy bundler/insider)',
-      top1 != null ? `Holder terbesar: ${fmtPct(top1)}${topHolders[0]?.insider ? ' (ditandai insider)' : ''}` : 'Data tidak tersedia',
+      'Largest holder < 10% (proxy for bundler/insider)',
+      top1 != null ? `Largest holder: ${fmtPct(top1)}${topHolderss[0]?.insider ? ' (flagged insider)' : ''}` : 'Data unavailable',
       'RugCheck (onchain Solana)', top1 != null && top1 < 10 ? 6 : 0, 6),
     check(creatorBal === 0 || (supply && creatorBal / supply < 0.01) ? 'pass' : 'fail',
-      'Dev pegang kecil / sudah jual',
-      creatorBal == null ? 'Data creator tidak tersedia' : creatorBal === 0 ? 'Creator balance 0 — sudah jual' : `Creator pegang ${fmtNum(creatorBal, 0)} token`,
+      'Dev holds little / already sold',
+      creatorBal == null ? 'Creator data unavailable' : creatorBal === 0 ? 'Creator balance 0 — already sold' : `Creator holds ${fmtNum(creatorBal, 0)} tokens`,
       'RugCheck', creatorBal === 0 || (supply && creatorBal / supply < 0.01) ? 4 : 0, 4),
     check(holders != null && holders >= 500 ? 'pass' : 'fail',
-      'Holder ≥ 500',
-      holders != null ? `${fmtNum(holders, 0)} holder` : 'Data tidak tersedia',
+      'Holderss ≥ 500',
+      holders != null ? `${fmtNum(holders, 0)} holders` : 'Data unavailable',
       'RugCheck', holders != null && holders >= 500 ? 3 : 0, 3),
   ]});
 
@@ -212,24 +212,24 @@ function buildLayers(d, manual) {
   const hasX = Boolean(links.twitter_screen_name);
   const hasTg = Boolean(links.telegram_channel_identifier);
   layers.push({ ...LAYERS[3], checks: [
-    check(hasSite ? 'pass' : 'fail', 'Punya website',
-      hasSite ? String((links.homepage || []).find(Boolean)) : 'Tidak ada website terdaftar di CoinGecko',
+    check(hasSite ? 'pass' : 'fail', 'Has a website',
+      hasSite ? String((links.homepage || []).find(Boolean)) : 'No website listed on CoinGecko',
       'CoinGecko', hasSite ? 4 : 0, 4),
-    check(hasX ? 'pass' : 'fail', 'Akun X/Twitter resmi',
-      hasX ? `@${links.twitter_screen_name}` : 'Tidak ada akun X terdaftar',
+    check(hasX ? 'pass' : 'fail', 'Official X/Twitter account',
+      hasX ? `@${links.twitter_screen_name}` : 'No X account listed',
       'CoinGecko', hasX ? 4 : 0, 4),
-    check(hasTg ? 'pass' : 'fail', 'Telegram / komunitas',
-      hasTg ? `t.me/${links.telegram_channel_identifier}` : 'Tidak ada Telegram terdaftar',
+    check(hasTg ? 'pass' : 'fail', 'Telegram / community',
+      hasTg ? `t.me/${links.telegram_channel_identifier}` : 'No Telegram listed',
       'CoinGecko', hasTg ? 3 : 0, 3),
-    check(manual.meme ? 'pass' : 'fail', 'Meme dimengerti dalam 1 detik',
-      manual.meme ? 'Dicentang oleh user' : 'Belum dinilai — centang kalau memenya langsung ngerti',
-      'Penilaian user', manual.meme ? 3 : 0, 3, true),
-    check(manual.organic ? 'pass' : 'fail', 'Sosial organik aktif (bukan cuma bot call)',
-      manual.organic ? 'Dicentang oleh user' : 'Belum dinilai — cek X/Telegram: postingan organik atau cuma call bot?',
-      'Penilaian user', manual.organic ? 3 : 0, 3, true),
-    check(manual.cto ? 'pass' : 'fail', 'CTO / komunitas kuat / KOL organik',
-      manual.cto ? 'Dicentang oleh user' : 'Belum dinilai — ada CTO/komunitas yang bangun, atau cuma dev?',
-      'Penilaian user', manual.cto ? 3 : 0, 3, true),
+    check(manual.meme ? 'pass' : 'fail', 'Meme understood in 1 second',
+      manual.meme ? 'Ticked by user' : 'Not rated yet — tick if the meme clicks instantly',
+      'User judgement', manual.meme ? 3 : 0, 3, true),
+    check(manual.organic ? 'pass' : 'fail', 'Organic social activity (not just bot calls)',
+      manual.organic ? 'Ticked by user' : 'Not rated yet — check X/Telegram: organic posts or just bot calls?',
+      'User judgement', manual.organic ? 3 : 0, 3, true),
+    check(manual.cto ? 'pass' : 'fail', 'CTO / strong community / organic KOLs',
+      manual.cto ? 'Ticked by user' : 'Not rated yet — is there a CTO/community building, or just the dev?',
+      'User judgement', manual.cto ? 3 : 0, 3, true),
   ]});
 
   const chg24 = chg ? Number(chg.h24) : null;
@@ -237,20 +237,20 @@ function buildLayers(d, manual) {
   const poolAgeH = p?.attributes?.pool_created_at ? (Date.now() - new Date(p.attributes.pool_created_at).getTime()) / 3.6e6 : null;
   layers.push({ ...LAYERS[4], checks: [
     check(chg24 != null && chg24 <= 70 ? 'pass' : 'fail',
-      'Bukan di puncak pompa (24j ≤ +70%)',
-      chg24 != null ? `Perubahan 24j: ${fmtPct(chg24)}` : 'Data tidak tersedia',
+      'Not at the top of a pump (24h ≤ +70%)',
+      chg24 != null ? `24h change: ${fmtPct(chg24)}` : 'Data unavailable',
       'CoinGecko onchain', chg24 != null && chg24 <= 70 ? 7 : 0, 7),
     check(chg24 != null && chg24 >= -50 ? 'pass' : 'fail',
-      'Tidak ambruk > 50% dalam 24j',
-      chg24 != null ? `Perubahan 24j: ${fmtPct(chg24)}` : 'Data tidak tersedia',
+      'Not down > 50% in 24h',
+      chg24 != null ? `24h change: ${fmtPct(chg24)}` : 'Data unavailable',
       'CoinGecko onchain', chg24 != null && chg24 >= -50 ? 4 : 0, 4),
     check(chg1 != null && Math.abs(chg1) <= 30 ? 'pass' : 'fail',
-      'Pergerakan 1 jam wajar (±30%)',
-      chg1 != null ? `Perubahan 1j: ${fmtPct(chg1)}` : 'Data tidak tersedia',
+      'Sane 1h move (±30%)',
+      chg1 != null ? `1h change: ${fmtPct(chg1)}` : 'Data unavailable',
       'CoinGecko onchain', chg1 != null && Math.abs(chg1) <= 30 ? 4 : 0, 4),
     check(poolAgeH != null && poolAgeH >= 24 ? 'pass' : 'fail',
-      'Pool berumur ≥ 24 jam',
-      poolAgeH != null ? `Pool dibuat ${timeAgo(p.attributes.pool_created_at)}` : 'Data tidak tersedia',
+      'Pool age ≥ 24 hours',
+      poolAgeH != null ? `Pool created ${timeAgo(p.attributes.pool_created_at)}` : 'Data unavailable',
       'CoinGecko onchain', poolAgeH != null && poolAgeH >= 24 ? 5 : 0, 5),
   ]});
 
@@ -267,10 +267,10 @@ function scoreLayers(layers) {
   return { score, gateFail };
 }
 function verdictFor(score, gateFail) {
-  if (gateFail) return { key: 'skip', label: 'SKIP', note: 'Layer 1 (Safety) gagal — checklist: gagal 1 = SKIP, apa pun skornya.' };
-  if (score >= 80) return { key: 'layak', label: 'LAYAK', note: 'Skor ≥ 80% dan Layer 1 lolos — boleh beli kecil (max 2% modal).' };
-  if (score >= 60) return { key: 'lotre', label: 'LOTRE', note: 'Skor 60–79% — boleh main receh 0,5–1% modal, jual modal di 2–3x.' };
-  return { key: 'skip', label: 'SKIP', note: 'Skor < 60% — jangan masuk.' };
+  if (gateFail) return { key: 'skip', label: 'SKIP', note: 'Layer 1 (Safety) failed — checklist rule: 1 fail = SKIP, whatever the score.' };
+  if (score >= 80) return { key: 'layak', label: 'WORTH IT', note: 'Score ≥ 80% and Layer 1 passed — small buy allowed (max 2% of bankroll).' };
+  if (score >= 60) return { key: 'lotre', label: 'LOTTERY', note: 'Score 60–79% — lottery ticket only, 0.5–1% of bankroll, sell the stake at 2–3x.' };
+  return { key: 'skip', label: 'SKIP', note: 'Score < 60% — stay out.' };
 }
 
 /* ---------------- state ---------------- */
@@ -284,10 +284,10 @@ function showStatus(msg) { const e = $('searchStatus'); e.hidden = !msg; e.textC
 async function analyse(mint, opts = {}) {
   mint = mint.trim();
   if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint)) {
-    showError('Contract address Solana tidak valid (32–44 karakter base58).');
+    showError('Invalid Solana contract address (32–44 base58 characters).');
     return;
   }
-  showError(''); showStatus('Mengambil data CoinGecko onchain + RugCheck + Solana RPC…');
+  showError(''); showStatus('Fetching CoinGecko onchain + RugCheck + Solana RPC data…');
   $('analyseBtn').disabled = true;
   try {
     const [tokenRes, rcRes, rpcRes] = await Promise.allSettled([
@@ -295,13 +295,13 @@ async function analyse(mint, opts = {}) {
       rugcheck(mint),
       solanaMintInfo(mint),
     ]);
-    if (tokenRes.status === 'rejected') throw new Error('CoinGecko onchain: ' + tokenRes.reason.message + '. Coba lagi, atau isi API key di Pengaturan.');
+    if (tokenRes.status === 'rejected') throw new Error('CoinGecko onchain: ' + tokenRes.reason.message + '. Try again, or add an API key in Settings.');
     const tokenData = tokenRes.value.data;
-    if (!tokenData) throw new Error('Token tidak ditemukan di CoinGecko onchain (belum ada pool Solana?).');
+    if (!tokenData) throw new Error('Token not found in CoinGecko onchain (no Solana pool yet?).');
     const pools = (tokenRes.value.included || []).filter((x) => x.type === 'pool');
     const pool = pools.sort((a, b) => Number(b.attributes.reserve_in_usd) - Number(a.attributes.reserve_in_usd))[0] || null;
     const rc = rcRes.status === 'fulfilled' ? rcRes.value : null;
-    const rpc = rpcRes.status === 'fulfilled' ? rpcRes.value : { ok: false, note: 'RPC gagal' };
+    const rpc = rpcRes.status === 'fulfilled' ? rpcRes.value : { ok: false, note: 'RPC failed' };
     let coin = null;
     const coinId = tokenData.attributes.coingecko_coin_id;
     if (coinId) {
@@ -371,12 +371,12 @@ function renderStats() {
   const chg24 = p ? Number(p.price_change_percentage?.h24) : null;
   const chgCls = chg24 == null ? '' : chg24 >= 0 ? 'up' : 'down';
   $('statsGrid').innerHTML = [
-    statCard('Harga', fmtPrice(price), p ? `Pool: ${esc(p.name || '')}` : ''),
+    statCard('Price', fmtPrice(price), p ? `Pool: ${esc(p.name || '')}` : ''),
     statCard('Market cap / FDV', fmtUsd(Number(t.market_cap_usd || t.fdv_usd)), `FDV ${fmtUsd(Number(t.fdv_usd))}`),
-    statCard('Likuiditas pool', fmtUsd(p ? Number(p.reserve_in_usd) : null), pool ? `DEX: ${esc(pool.relationships?.dex?.data?.id || '—')}` : ''),
-    statCard('Volume 24j', fmtUsd(p ? Number(p.volume_usd?.h24) : null), p ? `${fmtNum(p.transactions?.h24?.buys || 0, 0)} beli / ${fmtNum(p.transactions?.h24?.sells || 0, 0)} jual` : ''),
-    statCard('Perubahan 24j', `<span class="${chgCls}">${fmtPct(chg24)}</span>`, p ? `1j: ${fmtPct(Number(p.price_change_percentage?.h1))} · 6j: ${fmtPct(Number(p.price_change_percentage?.h6))}` : ''),
-    statCard('Holder', current.rugcheck?.totalHolders != null ? fmtNum(current.rugcheck.totalHolders, 0) : '—', 'RugCheck · onchain Solana'),
+    statCard('Pool liquidity', fmtUsd(p ? Number(p.reserve_in_usd) : null), pool ? `DEX: ${esc(pool.relationships?.dex?.data?.id || '—')}` : ''),
+    statCard('24h volume', fmtUsd(p ? Number(p.volume_usd?.h24) : null), p ? `${fmtNum(p.transactions?.h24?.buys || 0, 0)} buys / ${fmtNum(p.transactions?.h24?.sells || 0, 0)} sells` : ''),
+    statCard('24h change', `<span class="${chgCls}">${fmtPct(chg24)}</span>`, p ? `1j: ${fmtPct(Number(p.price_change_percentage?.h1))} · 6j: ${fmtPct(Number(p.price_change_percentage?.h6))}` : ''),
+    statCard('Holders', current.rugcheck?.totalHolderss != null ? fmtNum(current.rugcheck.totalHolderss, 0) : '—', 'RugCheck · onchain Solana'),
   ].join('');
 }
 
@@ -387,7 +387,7 @@ function renderLayers() {
     <div class="layer">
       <div class="layer-head" data-layer="${li}" role="button" tabindex="0">
         <h4>${esc(l.title)}</h4>
-        <span class="pts ${l.gate && l.checks.some((c) => c.status === 'fail') ? 'gate-fail' : ''}">${l.earned}/${l.max} poin${l.gate && l.checks.some((c) => c.status === 'fail') ? ' — GATE GAGAL' : ''}</span>
+        <span class="pts ${l.gate && l.checks.some((c) => c.status === 'fail') ? 'gate-fail' : ''}">${l.earned}/${l.max} points${l.gate && l.checks.some((c) => c.status === 'fail') ? ' — GATE FAILED' : ''}</span>
       </div>
       <div class="layer-body">
         ${l.checks.map((c, ci) => `
@@ -398,16 +398,16 @@ function renderLayers() {
                 ? `<label class="manual"><input type="checkbox" data-manual="${['meme', 'organic', 'cto'][[0, 1, 2].find((k) => c.label.includes(['Meme', 'Sosial', 'CTO'][k]))] ?? ''}" ${c.status === 'pass' ? 'checked' : ''}> <span class="c-label">${esc(c.label)}</span></label>`
                 : `<div class="c-label">${esc(c.label)}</div>`}
               <div class="c-value">${esc(c.value)}</div>
-              <div class="c-src">Sumber: ${esc(c.source)}</div>
+              <div class="c-src">Source: ${esc(c.source)}</div>
             </div>
             <span class="c-pts">${c.points}/${c.maxPoints}</span>
           </div>`).join('')}
       </div>
     </div>`).join('')
     + (current.rpc
-      ? `<p class="small muted">Cross-check Solana RPC (${esc(settings.rpcUrl || '')}): ${current.rpc.ok
-        ? `mintAuthority=${current.rpc.mintAuthority === null ? 'dicabut' : 'MASIH ADA'}, freezeAuthority=${current.rpc.freezeAuthority === null ? 'dicabut' : 'MASIH ADA'} — ${current.rpc.mintAuthority === null && current.rpc.freezeAuthority === null ? 'cocok dengan RugCheck ✅' : 'BEDA dengan RugCheck — anggap berbahaya ⚠️'}`
-        : esc(current.rpc.note || 'RPC tidak menjawab') + ' — Layer 1 memakai RugCheck.'}</p>`
+      ? `<p class="small muted">Solana RPC cross-check (${esc(settings.rpcUrl || '')}): ${current.rpc.ok
+        ? `mintAuthority=${current.rpc.mintAuthority === null ? 'revoked' : 'STILL SET'}, freezeAuthority=${current.rpc.freezeAuthority === null ? 'revoked' : 'STILL SET'} — ${current.rpc.mintAuthority === null && current.rpc.freezeAuthority === null ? 'matches RugCheck ✅' : 'DIFFERS from RugCheck — treat as dangerous ⚠️'}`
+        : esc(current.rpc.note || 'RPC tidak menjawab') + ' — Layer 1 uses RugCheck.'}</p>`
       : '');
   wrap.querySelectorAll('input[type=checkbox][data-manual]').forEach((cb) => {
     cb.addEventListener('change', () => {
@@ -429,7 +429,7 @@ function drawChart(points) {
   const W = canvas.width, H = canvas.height;
   ctx.clearRect(0, 0, W, H);
   ctx.fillStyle = '#171b22'; ctx.fillRect(0, 0, W, H);
-  if (!points || points.length < 2) { ctx.fillStyle = '#9aa7b8'; ctx.font = '16px sans-serif'; ctx.fillText('Data OHLCV tidak tersedia.', 20, H / 2); return; }
+  if (!points || points.length < 2) { ctx.fillStyle = '#9aa7b8'; ctx.font = '16px sans-serif'; ctx.fillText('OHLCV data unavailable.', 20, H / 2); return; }
   const closes = points.map((p) => Number(p[4]));
   const min = Math.min(...closes), max = Math.max(...closes);
   const range = max - min || 1;
@@ -443,8 +443,8 @@ function drawChart(points) {
   });
   ctx.stroke();
   ctx.fillStyle = '#9aa7b8'; ctx.font = '13px sans-serif';
-  ctx.fillText(`Tertinggi ${fmtPrice(max)}`, 10, 16);
-  ctx.fillText(`Terendah ${fmtPrice(min)}`, 10, H - 8);
+  ctx.fillText(`High ${fmtPrice(max)}`, 10, 16);
+  ctx.fillText(`Low ${fmtPrice(min)}`, 10, H - 8);
 }
 
 async function loadChartAndTrades(poolAddr) {
@@ -453,9 +453,9 @@ async function loadChartAndTrades(poolAddr) {
     const list = ohlcv?.data?.attributes?.ohlcv_list || [];
     drawChart(list);
     $('chartNote').textContent = list.length
-      ? `${list.length} candle 1 jam · harga penutupan · Data by CoinGecko API`
-      : 'OHLCV tidak tersedia untuk pool ini.';
-  } catch (e) { $('chartNote').textContent = 'Grafik gagal dimuat: ' + e.message; }
+      ? `${list.length} 1h candles · closing price · Data by CoinGecko API`
+      : 'OHLCV unavailable for this pool.';
+  } catch (e) { $('chartNote').textContent = 'Chart failed to load: ' + e.message; }
   try {
     const trades = await cgOnchain(`/networks/solana/pools/${poolAddr}/trades`, {});
     const items = (trades?.data || []).slice(0, 10);
@@ -468,9 +468,9 @@ async function loadChartAndTrades(poolAddr) {
       const when = a.block_timestamp ? timeAgo(a.block_timestamp) : '—';
       return `<tr><td>${when}</td><td class="${side === 'buy' ? 'up' : side === 'sell' ? 'down' : ''}">${esc(a.kind || '—')}</td><td>${fmtPrice(price)}</td><td>${fmtUsd(usd, 2)}</td></tr>`;
     }).join('');
-    $('tradesTable').querySelector('tbody').innerHTML = rows || '<tr><td colspan="4" class="muted">Belum ada trade.</td></tr>';
+    $('tradesTable').querySelector('tbody').innerHTML = rows || '<tr><td colspan="4" class="muted">No trades yet.</td></tr>';
     $('poolNote').textContent = `Pool: ${poolAddr} · Data by CoinGecko API`;
-  } catch (e) { $('poolNote').textContent = 'Trade gagal dimuat: ' + e.message; }
+  } catch (e) { $('poolNote').textContent = 'Trades failed to load: ' + e.message; }
 }
 
 /* ---------------- position sizer ---------------- */
@@ -483,17 +483,17 @@ function renderPlan() {
   if (verdict === 'skip') pct = 0;
   $('sizePctInput').disabled = verdict === 'skip';
   $('sizePctInput').value = verdict === 'skip' ? 0.5 : pct;
-  $('sizePctLabel').textContent = verdict === 'skip' ? '0% — SKIP, jangan masuk' : `${pct}% modal`;
+  $('sizePctLabel').textContent = verdict === 'skip' ? '0% — SKIP, stay out' : `${pct}% of bankroll`;
   const size = capital * pct / 100;
   const price = Number(current.token.attributes.price_usd);
   const qty = price > 0 ? size / price : 0;
   const rows = verdict === 'skip'
-    ? [['—', '—', 'Jangan beli. Verdict SKIP.', '—']]
+    ? [['—', '—', 'Do not buy. Verdict: SKIP.', '—']]
     : [
-      ['Beli sekarang', fmtPrice(price), `Beli ${fmtNum(qty, 0)} ${esc(current.token.attributes.symbol || '')}`, fmtUsd(size, 2)],
-      ['Jual modal (2x)', fmtPrice(price * 2), 'Jual 50% posisi — modal kembali', fmtUsd(size, 2)],
-      ['Jual sisa (3x)', fmtPrice(price * 3), 'Jual 50% sisanya', fmtUsd(size * 1.5, 2)],
-      ['Kerugian maksimal', '—', 'Token ke nol = posisi hangus', `−${fmtUsd(size, 2)}`],
+      ['Buy now', fmtPrice(price), `Buy ${fmtNum(qty, 0)} ${esc(current.token.attributes.symbol || '')}`, fmtUsd(size, 2)],
+      ['Sell the stake (2x)', fmtPrice(price * 2), 'Sell 50% of position — stake back', fmtUsd(size, 2)],
+      ['Sell the rest (3x)', fmtPrice(price * 3), 'Sell the remaining 50%', fmtUsd(size * 1.5, 2)],
+      ['Maximum loss', '—', 'Token to zero = position gone', `−${fmtUsd(size, 2)}`],
     ];
   $('planTable').querySelector('tbody').innerHTML = rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('');
 }
@@ -560,13 +560,13 @@ async function loadLists() {
   try {
     const t = await cgOnchain('/networks/trending_pools', { include: 'base_token,quote_token,dex', page: '1' });
     const sol = (t.data || []).filter((p) => String(p.id || '').startsWith('solana_')).slice(0, 12);
-    $('trendingList').innerHTML = sol.length ? sol.map(poolRow).join('') : '<li class="muted">Tidak ada data trending.</li>';
-  } catch (e) { $('trendingList').innerHTML = `<li class="muted">Gagal memuat trending: ${esc(e.message)}</li>`; }
+    $('trendingList').innerHTML = sol.length ? sol.map(poolRow).join('') : '<li class="muted">No trending data.</li>';
+  } catch (e) { $('trendingList').innerHTML = `<li class="muted">Failed to load trending: ${esc(e.message)}</li>`; }
   try {
     const n = await cgOnchain('/networks/solana/new_pools', { include: 'base_token,quote_token,dex', page: '1' });
     const items = (n.data || []).slice(0, 12);
-    $('newList').innerHTML = items.length ? items.map(poolRow).join('') : '<li class="muted">Tidak ada pool baru.</li>';
-  } catch (e) { $('newList').innerHTML = `<li class="muted">Gagal memuat pool baru: ${esc(e.message)}</li>`; }
+    $('newList').innerHTML = items.length ? items.map(poolRow).join('') : '<li class="muted">No new pools.</li>';
+  } catch (e) { $('newList').innerHTML = `<li class="muted">Failed to load new pools: ${esc(e.message)}</li>`; }
   document.querySelectorAll('#trendingList button[data-ca], #newList button[data-ca]').forEach((b) =>
     b.addEventListener('click', () => { $('caInput').value = b.dataset.ca; analyse(b.dataset.ca); }));
 }
@@ -579,7 +579,7 @@ document.addEventListener('DOMContentLoaded', () => {
   renderHistory();
   loadLists();
 
-  // Deep link: micinlens.../index.html?ca=<mint> or #ca=<mint> — langsung analisa.
+  // Deep link: micinlens.../index.html?ca=<mint> or #ca=<mint> — analyses on load.
   const deepCa = new URLSearchParams(location.search).get('ca')
     || (location.hash.match(/ca=([1-9A-HJ-NP-Za-km-z]{32,44})/) || [])[1];
   if (deepCa) { $('caInput').value = deepCa; analyse(deepCa); }
@@ -604,10 +604,10 @@ document.addEventListener('DOMContentLoaded', () => {
   $('copyLogBtn').addEventListener('click', async () => {
     if (!current) return;
     const log = decisionLogObject();
-    const text = [`MicinLens — ${log.token.name} ($${log.token.symbol})`, `Skor: ${log.score}% · Verdict: ${log.verdict}`, `CA: ${log.contract_address}`, '']
+    const text = [`MicinLens — ${log.token.name} ($${log.token.symbol})`, `Score: ${log.score}% · Verdict: ${log.verdict}`, `CA: ${log.contract_address}`, '']
       .concat(log.layers.flatMap((l) => [`${l.layer} (${l.earned}/${l.max})`, ...l.checks.map((c) => `  ${c.status === 'pass' ? '✅' : '❌'} ${c.check} — ${c.value} [${c.source}]`), '']))
       .join('\n');
-    try { await navigator.clipboard.writeText(text); $('copyLogBtn').textContent = '✅ Disalin'; setTimeout(() => { $('copyLogBtn').textContent = '📋 Salin log'; }, 2000); }
+    try { await navigator.clipboard.writeText(text); $('copyLogBtn').textContent = '✅ Copied'; setTimeout(() => { $('copyLogBtn').textContent = '📋 Copy log'; }, 2000); }
     catch { alert(text); }
   });
 
@@ -628,6 +628,6 @@ document.addEventListener('DOMContentLoaded', () => {
     saveSettings(settings);
     cache.clear();
     refreshSourceBadge();
-    showStatus('Pengaturan disimpan. Sumber data: ' + providerLabel() + '. Analisa ulang untuk memakai sumber baru.');
+    showStatus('Settings saved. Data source: ' + providerLabel() + '. Analyse again to use the new source.');
   });
 });
