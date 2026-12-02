@@ -19,6 +19,8 @@ Submit via Superteam Earn paling lambat **15 Des 2026 23:59 UTC**.
 
 **https://akbar9696.github.io/micinlens-solana-screener/**
 
+Demo video (2:08): https://www.youtube.com/watch?v=bRvr2KZFN3c
+
 Coba langsung: `?ca=B4v7fATuSdtNsJximsbLXZ5wMenSvujfED71xe5ZxrPk` (contoh $DEPCAT
 dari checklist micin).
 
