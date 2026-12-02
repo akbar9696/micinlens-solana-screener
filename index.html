@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MicinLens — Screener Micin Solana dengan Decision Log</title>
-<meta name="description" content="Screener token Solana: verdict LAYAK / LOTRE / SKIP dengan skor 0-100% dan decision log lengkap yang bisa ditelusuri sumber datanya. Data by CoinGecko API.">
+<title>MicinLens — MicinLens — Solana Memecoin Screener with a Decision Log</title>
+<meta name="description" content="Solana memecoin screener: a WORTH IT / LOTTERY / SKIP verdict with a 0–100% score and a full decision log where every number traces back to its source. Data by CoinGecko API.">
 <link rel="stylesheet" href="styles.css">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔍</text></svg>">
 </head>
@@ -14,31 +14,31 @@
     <span class="logo" aria-hidden="true">🔍</span>
     <div>
       <h1>MicinLens</h1>
-      <p class="tagline">Screener micin Solana &middot; verdict + decision log yang bisa ditelusuri</p>
+      <p class="tagline">Solana memecoin screener &middot; verdict + traceable decision log</p>
     </div>
   </div>
   <div class="top-actions">
-    <span id="sourceBadge" class="badge">Sumber data: GeckoTerminal (publik)</span>
-    <button id="settingsBtn" class="btn ghost" type="button">⚙️ Pengaturan API</button>
+    <span id="sourceBadge" class="badge">Data source: GeckoTerminal (public)</span>
+    <button id="settingsBtn" class="btn ghost" type="button">⚙️ API settings</button>
   </div>
 </header>
 
 <main>
   <section class="risk-banner" role="note">
-    <strong>Bukan saran finansial.</strong> Micin itu lotre: posisi 0,5–2% modal per token,
-    anggap hangus, jual modal di 2–3x. Tool ini cuma menunjukkan angka dan risikonya —
-    keputusan tetap di tanganmu.
+    <strong>Not financial advice.</strong> Memecoins are lottery tickets: 0.5–2% of your bankroll per token,
+    assume it goes to zero, sell the stake at 2–3x. This tool only shows the numbers and the risk —
+    the decision is yours.
   </section>
 
   <section class="search-card card">
-    <label for="caInput">Contract address token Solana</label>
+    <label for="caInput">Solana token contract address</label>
     <div class="search-row">
       <input id="caInput" type="text" spellcheck="false" autocomplete="off"
-        placeholder="Contoh: B4v7fATuSdtNsJximsbLXZ5wMenSvujfED71xe5ZxrPk  ($DEPCAT)">
-      <button id="analyseBtn" class="btn primary" type="button">Analisa</button>
+        placeholder="Example: B4v7fATuSdtNsJximsbLXZ5wMenSvujfED71xe5ZxrPk  ($DEPCAT)">
+      <button id="analyseBtn" class="btn primary" type="button">Analyse</button>
     </div>
     <div class="examples">
-      <span>Coba:</span>
+      <span>Try:</span>
       <button type="button" class="chip" data-ca="B4v7fATuSdtNsJximsbLXZ5wMenSvujfED71xe5ZxrPk">$DEPCAT</button>
       <button type="button" class="chip" data-ca="DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB">BONK</button>
       <button type="button" class="chip" data-ca="EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zc">WIF</button>
@@ -71,15 +71,15 @@
 
     <div class="grid-2">
       <section class="card">
-        <h3>Harga 24 jam terakhir <span class="attr">Data by CoinGecko API</span></h3>
+        <h3>Price — last 24 hours <span class="attr">Data by CoinGecko API</span></h3>
         <canvas id="chart" width="640" height="220"></canvas>
         <p id="chartNote" class="small muted">—</p>
       </section>
       <section class="card">
-        <h3>Trade terakhir di pool utama <span class="attr">Data by CoinGecko API</span></h3>
+        <h3>Latest trades on the main pool <span class="attr">Data by CoinGecko API</span></h3>
         <div class="table-wrap"><table id="tradesTable">
           <thead><tr><th>Waktu</th><th>Sisi</th><th>Harga</th><th>Nilai (USD)</th></tr></thead>
-          <tbody><tr><td colspan="4" class="muted">Belum ada data.</td></tr></tbody>
+          <tbody><tr><td colspan="4" class="muted">No data yet.</td></tr></tbody>
         </table></div>
         <p class="small muted" id="poolNote">—</p>
       </section>
@@ -87,25 +87,25 @@
 
     <section class="card">
       <div class="section-head">
-        <h3>Decision log — 5 layer checklist micin</h3>
+        <h3>Decision log — 5-layer memecoin checklist</h3>
         <div>
           <button id="exportJsonBtn" class="btn ghost small" type="button">⬇ JSON</button>
           <button id="exportCsvBtn" class="btn ghost small" type="button">⬇ CSV</button>
           <button id="copyLogBtn" class="btn ghost small" type="button">📋 Salin log</button>
         </div>
       </div>
-      <p class="small muted">Setiap angka menampilkan nilai, lolos/gagal, dan sumbernya.
-        Layer 4 butuh penilaianmu sendiri — centang kotaknya, skor langsung dihitung ulang tanpa fetch ulang.</p>
+      <p class="small muted">Every number shows its value, pass/fail, and source.
+        Layer 4 needs your own judgement — tick the boxes and the score recomputes without refetching.</p>
       <div id="layers"></div>
     </section>
 
     <section class="card">
-      <h3>Kalkulator posisi &amp; rencana jual</h3>
+      <h3>Position sizer &amp; sell plan</h3>
       <div class="sizer-row">
-        <label>Modal total (USD)
+        <label>Total bankroll (USD)
           <input id="capitalInput" type="number" min="0" step="10" value="100">
         </label>
-        <label>Ukuran posisi
+        <label>Position size
           <input id="sizePctInput" type="range" min="0.5" max="2" step="0.5" value="1">
           <span id="sizePctLabel">1% modal</span>
         </label>
@@ -114,61 +114,61 @@
         <thead><tr><th>Rencana</th><th>Harga target</th><th>Aksi</th><th>Nilai</th></tr></thead>
         <tbody></tbody>
       </table></div>
-      <p class="small muted">Aturan checklist: LAYAK max 2% modal, LOTRE 0,5–1% modal, SKIP 0%.
-        Jual modal di 2x, sisanya di 3x. Kerugian maksimal = ukuran posisi (anggap hangus).</p>
+      <p class="small muted">Checklist rules: WORTH IT max 2% of bankroll, LOTTERY 0.5–1%, SKIP 0%.
+        Sell the stake at 2x, the rest at 3x. Maximum loss = position size (assume it goes to zero).</p>
     </section>
   </section>
 
   <section class="grid-2">
     <section class="card">
-      <h3>🔥 Trending di Solana <span class="attr">Data by CoinGecko API</span></h3>
-      <p class="small muted">Pool Solana paling ramai 24 jam terakhir. Klik untuk analisa penuh.</p>
-      <ul id="trendingList" class="token-list"><li class="muted">Memuat…</li></ul>
+      <h3>🔥 Trending on Solana <span class="attr">Data by CoinGecko API</span></h3>
+      <p class="small muted">Busiest Solana pools in the last 24 hours. Click for a full analysis.</p>
+      <ul id="trendingList" class="token-list"><li class="muted">Loading…</li></ul>
     </section>
     <section class="card">
-      <h3>🆕 Pool baru Solana (48 jam) <span class="attr">Data by CoinGecko API</span></h3>
-      <p class="small muted">Token yang baru dapat pool. Paling rawan rug — cek Layer 1 dulu sebelum apa pun.</p>
-      <ul id="newList" class="token-list"><li class="muted">Memuat…</li></ul>
+      <h3>🆕 New Solana pools (48h) <span class="attr">Data by CoinGecko API</span></h3>
+      <p class="small muted">Tokens that just got a pool. Highest rug risk — check Layer 1 first.</p>
+      <ul id="newList" class="token-list"><li class="muted">Loading…</li></ul>
     </section>
   </section>
 
   <section class="card">
-    <h3>Riwayat analisa (disimpan di browsermu saja)</h3>
-    <ul id="historyList" class="token-list"><li class="muted">Belum ada analisa.</li></ul>
-    <button id="clearHistoryBtn" class="btn ghost small" type="button">Hapus riwayat</button>
+    <h3>Analysis history (stored in your browser only)</h3>
+    <ul id="historyList" class="token-list"><li class="muted">No analyses yet.</li></ul>
+    <button id="clearHistoryBtn" class="btn ghost small" type="button">Clear history</button>
   </section>
 </main>
 
 <footer>
-  <p>Data harga, volume, likuiditas, pool &amp; trade: <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">Data by CoinGecko API</a>
-    (mode tanpa key memakai GeckoTerminal, terminal onchain milik CoinGecko — endpoint dan format datanya sama).
-    Keamanan token &amp; distribusi holder: RugCheck API + Solana RPC publik.</p>
-  <p>MicinLens — dibangun untuk hackathon Long Tail (CoinGecko API × Superteam), track Trading &amp; Financial Markets, 1–15 Des 2026.
-    Bukan saran finansial. <a href="https://github.com/akbar9696/micinlens-solana-screener" target="_blank" rel="noopener">Kode sumber (MIT)</a></p>
+  <p>Price, volume, liquidity, pool &amp; trade data: <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">Data by CoinGecko API</a>
+    (without a key it uses GeckoTerminal, CoinGecko's own onchain terminal — same endpoints and data format).
+    Token safety &amp; holder distribution: RugCheck API + public Solana RPC.</p>
+  <p>MicinLens — built for the Long Tail hackathon (CoinGecko API × Superteam), Trading &amp; Financial Markets track, 1–15 Dec 2026.
+    Not financial advice. <a href="https://github.com/akbar9696/micinlens-solana-screener" target="_blank" rel="noopener">Kode sumber (MIT)</a></p>
 </footer>
 
 <dialog id="settingsDialog">
   <form method="dialog">
-    <h3>Pengaturan API</h3>
-    <p class="small">Tanpa key, aplikasi memakai endpoint publik GeckoTerminal (data onchain CoinGecko, tanpa key, limit rendah).
-      Dengan key Analyst/Pro, aplikasi memanggil <code>api.coingecko.com / pro-api.coingecko.com</code> langsung.</p>
-    <label>CoinGecko API key (opsional)
+    <h3>API settings</h3>
+    <p class="small">Without a key, the app uses the public GeckoTerminal endpoint (CoinGecko onchain data, no key, low limits).
+      With an Analyst/Pro key, the app calls <code>api.coingecko.com / pro-api.coingecko.com</code> directly.</p>
+    <label>CoinGecko API key (optional)
       <input id="apiKeyInput" type="password" autocomplete="off" placeholder="CG-... / x-cg-...">
     </label>
-    <label>Jenis key
+    <label>Key type
       <select id="apiPlanInput">
         <option value="demo">Demo (api.coingecko.com)</option>
         <option value="pro">Pro / Analyst (pro-api.coingecko.com)</option>
       </select>
     </label>
-    <label>Solana RPC (opsional, untuk cross-check mint/freeze authority)
+    <label>Solana RPC (optional, to cross-check mint/freeze authority)
       <input id="rpcInput" type="text" autocomplete="off" placeholder="https://api.mainnet-beta.solana.com">
     </label>
-    <p class="small muted">Key hanya disimpan di localStorage browsermu dan tidak pernah dikirim ke mana pun kecuali CoinGecko.
-      Jangan pernah commit key ke repo.</p>
+    <p class="small muted">The key is stored only in your browser's localStorage and never sent anywhere except CoinGecko.
+      Never commit a key to the repo.</p>
     <div class="dialog-actions">
-      <button id="clearKeyBtn" class="btn ghost" type="button">Hapus key</button>
-      <button class="btn primary" type="submit">Simpan</button>
+      <button id="clearKeyBtn" class="btn ghost" type="button">Remove key</button>
+      <button class="btn primary" type="submit">Save</button>
     </div>
   </form>
 </dialog>
