@@ -20,7 +20,7 @@ Submitted via Superteam Earn on 2 Dec 2026 (results 22 Dec).
 
 **https://akbar9696.github.io/micinlens-solana-screener/**
 
-Demo video (2:08): https://www.youtube.com/watch?v=bRvr2KZFN3c
+Demo video (2:08): https://www.youtube.com/watch?v=3jlmcUGd2jc
 
 Try it directly: `?ca=B4v7fATuSdtNsJximsbLXZ5wMenSvujfED71xe5ZxrPk` ($DEPCAT example
 from the memecoin checklist).
